@@ -98,9 +98,9 @@ entry from `plugins`.
 | Wait for a tool result | 10 minutes |
 | Session cache | `$XDG_STATE_HOME/opencode/agy-bridge` (default `~/.local/state/opencode/agy-bridge`) |
 | Cache cleanup | on chat deletion, and inactive entries older than 30 days |
-| Text context per request | 240 KB, long tool payloads are shortened in the request only |
+| Text context per request | 184 KB (agy passes only about 191 KB of prompt text to the model). Long tool payloads are shortened first, then the oldest messages are omitted, keeping system rules and the first request. This affects the request only |
 | Images per request | 28 MB Base64 |
-| Declared model limits | 64k context, 8k output |
+| Declared model limits | 1M context (the window agy reports), 8k output |
 
 The cache holds native Antigravity conversation data, including messages and images. Directories are `0700`,
 metadata files `0600`, and metadata stores only fingerprints, IDs and status. To reset everything, disable the

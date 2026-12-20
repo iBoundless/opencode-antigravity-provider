@@ -160,10 +160,10 @@ export function createSessions(root = stateRoot, open = openAcp) {
         e.parked = undefined
         e.gate.deliver({ ...result, input: call.input })
       } else {
-        const prompt = turnPrompt(tail)
-        prompt[0].text =
-          `OpenCode MCP required arguments: ${toolHints(r.tools)}. Use path, never filePath.\nAll rows before the final user request are prior history.\n` +
-          prompt[0].text
+        const prompt = turnPrompt(
+          tail,
+          `OpenCode MCP required arguments: ${toolHints(r.tools)}. Use path, never filePath.\nAll rows before the final user request are prior history.\n`,
+        )
         conn.rpc('session/prompt', { sessionId: conn.sessionId, prompt }).then(
           (result) => {
             if (entry.parked) {

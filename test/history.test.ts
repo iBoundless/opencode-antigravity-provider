@@ -62,3 +62,28 @@ test('replays active messages with tool results but not reasoning or reverted tu
   assert.doesNotMatch(context, /reverted-517|secret/)
   assert.throws(() => turnContext([{ role: 'user', content: 'x'.repeat(300000) }]), /context/i)
 })
+
+test('long history keeps rules, the first request and the newest turns within the agy prompt cap', () => {
+  const messages = [
+    { role: 'system', content: 'rules-311' },
+    { role: 'user', content: 'original-task-902' },
+    ...Array.from({ length: 400 }, (_, i) => ({
+      role: i % 2 ? 'user' : 'assistant',
+      content: `turn ${i} ` + 'слово '.repeat(150),
+    })),
+    { role: 'user', content: 'latest-request-645' },
+  ]
+  const head = 'hint '.repeat(100)
+  const [text] = history.turnPrompt(messages, head)
+  assert.ok(text.text.startsWith(head))
+  assert.ok(Buffer.byteLength(text.text) <= history.PROMPT_LIMIT)
+  for (const part of ['rules-311', 'original-task-902', 'turn 399 ', 'latest-request-645'])
+    assert.ok(text.text.includes(part), part)
+  assert.ok(!text.text.includes('turn 0 '))
+  assert.match(text.text, /earlier messages omitted/)
+})
+
+test('prompt cap stays below what agy delivers to the model', () => {
+  // agy 1.6.1 keeps 191586 bytes of prompt text and silently truncates the rest.
+  assert.ok(history.PROMPT_LIMIT <= 186000)
+})

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { turnContext } from '../history.ts'
+import { turnContext, PROMPT_LIMIT } from '../history.ts'
 import { compactPrompt } from '../compact.ts'
 
 test('large tool output cannot block the next user turn', () => {
@@ -21,7 +21,7 @@ test('large tool output cannot block the next user turn', () => {
   ])
   for (const part of ['rules', 'original task', 'start-log', 'exit code 1', 'latest request'])
     assert.ok(result.includes(part))
-  assert.ok(Buffer.byteLength(result) < 240000)
+  assert.ok(Buffer.byteLength(result) <= PROMPT_LIMIT)
 })
 
 test('compaction includes the entire transcript once, preserves raw template and retry', async () => {
@@ -36,7 +36,7 @@ test('compaction includes the entire transcript once, preserves raw template and
       { role: 'user', content: [{ type: 'text', text: 'retry exactly' }] },
     ],
     async (text) => {
-      assert.ok(Buffer.byteLength(text) < 240000)
+      assert.ok(Buffer.byteLength(text) <= PROMPT_LIMIT)
       chunks.push(text)
       return `summary ${chunks.length}`
     },
@@ -45,5 +45,7 @@ test('compaction includes the entire transcript once, preserves raw template and
   assert.ok(result.includes(template))
   assert.ok(result.includes('retry exactly'))
   assert.ok(result.includes(`summary ${chunks.length}`))
+  // The template comes last, so the whole prompt must survive agy truncation.
+  assert.ok(Buffer.byteLength(result) <= PROMPT_LIMIT)
   assert.ok(!result.includes('Answer its last request'))
 })

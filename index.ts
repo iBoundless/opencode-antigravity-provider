@@ -68,11 +68,10 @@ function languageModel(
                 ? [{ type: 'text', text: await compactPrompt(call.prompt, partial) }]
                 : key
                   ? []
-                  : turnPrompt(call.prompt)
-              if (!compact && !key)
-                prompt[0].text =
-                  `OpenCode MCP required arguments: ${toolHints(call.tools ?? [])}. Use path, never filePath.\n` +
-                  prompt[0].text
+                  : turnPrompt(
+                      call.prompt,
+                      `OpenCode MCP required arguments: ${toolHints(call.tools ?? [])}. Use path, never filePath.\n`,
+                    )
               let started = false
               const push = (part: any) => controller.enqueue(part)
               push({ type: 'stream-start', warnings: [] })
@@ -147,6 +146,10 @@ function languageModel(
   }
 }
 
+// agy acp reports the real window in usage_update.size: 1048576 for Gemini,
+// 1000000 for Claude. Use the smaller one for every model it lists.
+export const modelLimit = { context: 1000000, output: 8192 }
+
 // The bridge needs the agy binary and bubblewrap. It never runs agy unsandboxed.
 export function supported(
   platform: string = process.platform,
@@ -216,7 +219,7 @@ export default Plugin.define({
           status: 'active' as const,
           enabled: true,
           capabilities: { tools: true, input: ['text', 'image'], output: ['text'], temperature: false },
-          limit: { context: 64000, output: 8192 },
+          limit: { ...modelLimit },
           cost: [],
         })),
       }),
